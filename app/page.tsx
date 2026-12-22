@@ -279,6 +279,9 @@ export default function Cinema() {
                       ? "All films & series"
                       : "My watchlist"}
           </h2>
+          {tab === "Browse" && !person && !term && (
+            <a href="/catalog">Catalog ↗</a>
+          )}
           {home && (
             <>
               <button onClick={() => go("Browse")}>View all →</button>
