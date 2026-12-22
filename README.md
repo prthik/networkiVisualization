@@ -82,3 +82,19 @@ Adapted from [Polar Edge picklists](https://github.com/yeti-robotics/polar-edge/
 2. P0 Catalog and credits. Import a title twice by provider ID without duplicate credits. Preserve distinct roles and disambiguate people with identical names.
 3. P1 Connection search. Read imported credits, return a shortest path with film IDs and handle disconnected people. Depends on catalog and credits.
 4. P1 Named lists and notes. Create, rename and delete private collections, then verify that each maintains an independent order. Depends on account ownership.
+
+## Imported catalog (issues #1, #3, #4, #5)
+
+Open Browse → Catalog or /catalog. Without database settings the page uses curated entries. Imported credits currently appear here only. The existing map, watchlist and search still use the curated IDs.
+
+1. In a new Supabase project run db/watchlist.sql and db/catalog.sql once, in that order. Skip the first if already applied.
+2. Configure SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and TMDB_READ_TOKEN in an untracked .env.local. Keep the service role key on the server. Restart Next.js.
+3. From the repository root run the following examples with Node 20.9 or newer.
+
+```sh
+node --env-file=.env.local scripts/import.mjs movie 872585
+node --env-file=.env.local scripts/import.mjs tv 60574
+node --test scripts/import.test.mjs
+```
+
+Each CLI invocation refreshes one title and replaces its credits atomically. TV credits reflect the series credits endpoint, without episode history. Retry a rate-limited request only after the suggested delay. Run db/watchlist.test.sql and db/catalog.test.sql on a disposable migrated database. Both roll back the test data.
