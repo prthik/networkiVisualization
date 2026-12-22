@@ -1,3 +1,4 @@
+import { supabaseHeaders } from "../lib/supabase-headers.mjs";
 import { pathToFileURL } from "node:url";
 export async function sync(media, id, env = process.env, request = fetch) {
   if (
@@ -9,12 +10,11 @@ export async function sync(media, id, env = process.env, request = fetch) {
   const {
     TMDB_READ_TOKEN: token,
     SUPABASE_URL: base,
-    SUPABASE_SERVICE_ROLE_KEY: key,
+    SUPABASE_SECRET_KEY: key,
   } = env;
   if (!token || !base || !key)
-    throw Error(
-      "Set TMDB_READ_TOKEN, SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY",
-    );
+    throw Error("Set TMDB_READ_TOKEN, SUPABASE_URL and SUPABASE_SECRET_KEY");
+  const headers = supabaseHeaders(key);
   const source = await request(
     "https://api.themoviedb.org/3/" +
       media +
@@ -42,11 +42,8 @@ export async function sync(media, id, env = process.env, request = fetch) {
     throw Error("Incomplete TMDB response");
   const result = await request(base + "/rest/v1/rpc/atlas_import", {
     method: "POST",
-    headers: {
-      apikey: key,
-      Authorization: "Bearer " + key,
-      "Content-Type": "application/json",
-    },
+    redirect: "error",
+    headers,
     body: JSON.stringify({ m: media, payload }),
     signal: AbortSignal.timeout(15000),
   });
