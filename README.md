@@ -57,9 +57,15 @@ For optional additional movie results, set TMDB_READ_TOKEN in .env.local to your
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
 
+## Supabase secret key setup
+
+In Supabase → Settings → API Keys, copy a secret key beginning with `sb_secret_`. Store the raw key in `SUPABASE_SECRET_KEY` in .env.local and in your deployment environment. Remove the previous `SUPABASE_SERVICE_ROLE_KEY` variable from this app after switching. Restart Next.js or redeploy. Keep SUPABASE_URL and TMDB_READ_TOKEN unchanged. No schema changes are required.
+
+Both server paths send the secret only in the apikey header. Never use a NEXT_PUBLIC_ prefix or commit credentials. The database role named service_role in SQL remains required.
+
 ## Ranked watchlist
 
-Without database variables the app stores an ordered list in this browser. To enable PostgreSQL persistence on Supabase, run db/watchlist.sql once, then configure SUPABASE_URL (project root URL) and SUPABASE_SERVICE_ROLE_KEY (server-only service role JWT) in .env.local or the hosting environment. Restart or redeploy. Never expose these variables to the client. Use HTTPS in production.
+Without database variables the app stores an ordered list in this browser. To enable PostgreSQL persistence on Supabase, run db/watchlist.sql once, then configure SUPABASE_URL (project root URL) and SUPABASE_SECRET_KEY (server-only sb_secret_ key) in .env.local or the hosting environment. Restart or redeploy. Never expose these variables to the client. Use HTTPS in production.
 
 The first visit imports a valid local list if the browser session has no server row. A random HTTP-only cookie identifies the session. The database stores its hash and ordered catalog IDs. The cookie lasts one year. Clearing cookies breaks the association. This is anonymous browser storage, without account recovery or cross-device sync. The browser keeps a local copy. Stale writes are rejected until reload. Restrict request volume and define retention before public rollout.
 
@@ -88,7 +94,7 @@ Adapted from [Polar Edge picklists](https://github.com/yeti-robotics/polar-edge/
 Open Browse → Catalog or /catalog. Without database settings the page uses curated entries. Imported credits currently appear here only. The existing map, watchlist and search still use the curated IDs.
 
 1. In a new Supabase project run db/watchlist.sql and db/catalog.sql once, in that order. Skip the first if already applied.
-2. Configure SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and TMDB_READ_TOKEN in an untracked .env.local. Keep the service role key on the server. Restart Next.js.
+2. Configure SUPABASE_URL, SUPABASE_SECRET_KEY and TMDB_READ_TOKEN in an untracked .env.local. Keep the secret key on the server. Restart Next.js.
 3. From the repository root run the following examples with Node 20.9 or newer.
 
 ```sh
