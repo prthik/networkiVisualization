@@ -1,8 +1,9 @@
+import { supabaseHeaders } from "../../../lib/supabase-headers.mjs";
 import "server-only";
 import { cookies } from "next/headers";
 import { randomBytes, createHash } from "node:crypto";
 export const enabled = Boolean(
-  process.env.SUPABASE_URL || process.env.SUPABASE_SERVICE_ROLE_KEY,
+  process.env.SUPABASE_URL || process.env.SUPABASE_SECRET_KEY,
 );
 export async function owner(create = false) {
   const jar = await cookies();
@@ -21,18 +22,15 @@ export async function owner(create = false) {
   return createHash("sha256").update(token).digest("hex");
 }
 export async function database(path: string, body?: object) {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = process.env.SUPABASE_SECRET_KEY;
   if (!key || !process.env.SUPABASE_URL)
     throw Error("Missing server configuration");
   const r = await fetch(process.env.SUPABASE_URL + "/rest/v1/" + path, {
     method: body ? "POST" : "GET",
     cache: "no-store",
     signal: AbortSignal.timeout(6000),
-    headers: {
-      apikey: key,
-      Authorization: "Bearer " + key,
-      "Content-Type": "application/json",
-    },
+    redirect: "error",
+    headers: supabaseHeaders(key),
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!r.ok) throw Error("Watchlist unavailable");
