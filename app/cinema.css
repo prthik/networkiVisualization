@@ -10,7 +10,7 @@
     sans-serif;
 }
 .cinema
-  :is(
+  :where(
     button,
     nav,
     .tabs,
@@ -231,6 +231,7 @@
   padding: 10px;
 }
 .cover img {
+  &[hidden] { display:none; }
   position: absolute;
   inset: 0;
   width: 100%;
