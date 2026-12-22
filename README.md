@@ -43,7 +43,16 @@ The project can be deployed to Vercel or any platform that supports standard Nex
 
 ## Main files
 
-- `app/page.tsx` — graph data and interactions
+- `app/map/page.tsx` — graph data and interactions
 - `app/globals.css` — visual design and responsive styles
 - `app/api/media/route.ts` — same-origin portrait and poster proxy
 - `app/layout.tsx` — metadata and application shell
+
+
+## Discovery
+
+The home page searches the curated catalog in app/catalog.ts. The map and shortest-path finder use those same selected credits. Paths represent this collection only. Watchlists stay in browser local storage.
+
+For optional additional movie results, set TMDB_READ_TOKEN in .env.local to your TMDB API Read Access Token and restart Next. Keep it server-side. Extra results link to TMDB and do not join the local graph. Artwork uses remote TMDB and Wikipedia services. Review data and artwork permissions before public launch.
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
