@@ -2,6 +2,8 @@
 import { useEffect, useState, useRef } from "react";
 import { people, projects, type Project } from "./catalog";
 import "./cinema.css";
+import { Ranking } from "./features/watchlist/Ranking";
+import { useWatchlist } from "./features/watchlist/useWatchlist";
 
 const posters =
   "8Gxv8gSFCU0XGDykEGv7zR1n2ua oYuLEt3zVCKq57qu2F8dT7NIa6f hr0L2aueqlP2BYUblTTjmtn0hw4 qJ2tW6WMUDux911r6m7haRef0WH 4MpN4kIEqUjW8OPtOQJXlTdHiJV gEU2QniE6E77NI6lCU6MxlNBvIx ebSnODDg9lbsMIaWg2uAbjn7TO5 iuFNMS8U5cb6xfzi51Dbkovj7vM yn5ihODtZ7ofn8pDYfxCmxh8AXI iySFtKLrWvVzXzlFj7x1zalxi5G uDO8zWDhfWwoFdKS4fzkUJt0Rf0".split(
@@ -60,7 +62,6 @@ export default function Cinema() {
   const [slide, show] = useState(0),
     [tab, select] = useState("Discover"),
     [q, search] = useState(""),
-    [saved, save] = useState<string[]>([]),
     [film, open] = useState<Project>(),
     [person, focus] = useState(""),
     [pair, setPair] = useState(["murphy", "gosling"]),
@@ -70,12 +71,7 @@ export default function Cinema() {
     row = useRef<HTMLDivElement>(null);
   const hero = features[slide],
     term = q.trim().toLowerCase();
-  useEffect(() => {
-    try {
-      const list = JSON.parse(localStorage.atlasFilms || "[]");
-      if (Array.isArray(list)) save(list);
-    } catch {}
-  }, []);
+  const { saved, save, busy, notice } = useWatchlist();
   useEffect(() => {
     if (term.length < 2) return;
     const controller = new AbortController();
@@ -109,11 +105,6 @@ export default function Cinema() {
       ? saved.filter((id) => id !== f.id)
       : [...saved, f.id];
     save(next);
-    try {
-      localStorage.atlasFilms = JSON.stringify(next);
-    } catch {
-      alert("Watchlist changes will only last this session.");
-    }
   }
   function go(t: string, id = "") {
     select(t);
@@ -130,25 +121,27 @@ export default function Cinema() {
   }
   const home = !term && tab === "Discover",
     finder = !term && tab === "Connections";
-  const list = home
-    ? picks.map((i) => projects[i])
-    : projects.filter((f) =>
-        term
-          ? [f.title, ...f.people.map(nameOf)].some((s) =>
-              s.toLowerCase().includes(term),
-            )
-          : person
-            ? f.people.includes(person)
-            : tab === "Watchlist"
-              ? saved.includes(f.id)
+  const ranking = !term && tab === "Watchlist";
+  const list = ranking
+    ? saved.map((id) => projects.find((f) => f.id === id)!)
+    : home
+      ? picks.map((i) => projects[i])
+      : projects.filter((f) =>
+          term
+            ? [f.title, ...f.people.map(nameOf)].some((s) =>
+                s.toLowerCase().includes(term),
+              )
+            : person
+              ? f.people.includes(person)
               : true,
-      );
+        );
   const chain = path(...(pair as [string, string]));
   function bookmark(f: Project) {
     return (
       <button
         className="mark"
         aria-label={(saved.includes(f.id) ? "Remove " : "Save ") + f.title}
+        disabled={busy}
         onClick={() => toggle(f)}
       >
         <Mark active={saved.includes(f.id)} />
@@ -223,6 +216,11 @@ export default function Cinema() {
           Watchlist {saved.length || ""}
         </button>
       </nav>
+      {!ranking && /reload|wasn’t|blocked/i.test(notice) && (
+        <div className="syncIssue" role="alert">
+          {notice}
+        </div>
+      )}
       {home && (
         <section
           className="hero"
@@ -243,7 +241,11 @@ export default function Cinema() {
             <button className="gold" onClick={() => detail(hero.film)}>
               View film <span>→</span>
             </button>
-            <button className="outline" onClick={() => toggle(hero.film)}>
+            <button
+              className="outline"
+              disabled={busy}
+              onClick={() => toggle(hero.film)}
+            >
               <Mark active={saved.includes(hero.film.id)} />
               {saved.includes(hero.film.id) ? "In watchlist" : "Watchlist"}
             </button>
@@ -359,35 +361,40 @@ export default function Cinema() {
                   : "Save films with the bookmark icon to see them here."}
               </p>
             )}
-            <div ref={row} className={home ? "rail" : "gridFilms"}>
-              {list.map((f) => {
-                const art = posters[projects.indexOf(f)];
-                return (
-                  <article key={f.id}>
-                    <button className="tile" onClick={() => detail(f)}>
-                      <div className="cover">
-                        {f.title}
-                        <img
-                          alt=""
-                          src={
-                            art
-                              ? "https://image.tmdb.org/t/p/w500/" +
-                                art +
-                                ".jpg"
-                              : "/api/media?title=" +
-                                encodeURIComponent(f.wiki || f.title)
-                          }
-                          onError={(e) => (e.currentTarget.hidden = true)}
-                        />
-                      </div>
-                      <strong>{f.title}</strong>
-                      {f.year} · {f.kind}
-                    </button>
-                    {bookmark(f)}
-                  </article>
-                );
-              })}
-            </div>
+            {ranking && <p role="status">{notice}</p>}
+            {ranking && list.length > 0 ? (
+              <Ranking films={list} busy={busy} save={save} detail={detail} />
+            ) : (
+              <div ref={row} className={home ? "rail" : "gridFilms"}>
+                {list.map((f) => {
+                  const art = posters[projects.indexOf(f)];
+                  return (
+                    <article key={f.id}>
+                      <button className="tile" onClick={() => detail(f)}>
+                        <div className="cover">
+                          {f.title}
+                          <img
+                            alt=""
+                            src={
+                              art
+                                ? "https://image.tmdb.org/t/p/w500/" +
+                                  art +
+                                  ".jpg"
+                                : "/api/media?title=" +
+                                  encodeURIComponent(f.wiki || f.title)
+                            }
+                            onError={(e) => (e.currentTarget.hidden = true)}
+                          />
+                        </div>
+                        <strong>{f.title}</strong>
+                        {f.year} · {f.kind}
+                      </button>
+                      {bookmark(f)}
+                    </article>
+                  );
+                })}
+              </div>
+            )}
             {term && (
               <>
                 <p>{status}</p>
@@ -431,7 +438,11 @@ export default function Cinema() {
             </small>
             <h2>{film.title}</h2>
             <p>{features.find((x) => x.film === film)?.story}</p>
-            <button className="gold" onClick={() => toggle(film)}>
+            <button
+              className="gold"
+              disabled={busy}
+              onClick={() => toggle(film)}
+            >
               <Mark active={saved.includes(film.id)} />
               {saved.includes(film.id)
                 ? "Remove from watchlist"
